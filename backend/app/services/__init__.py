@@ -22,6 +22,7 @@ from app.services.temp_monitor import TempMonitorService
 from app.services.microfilm import MicrofilmService
 from app.services.bind_repair import BindRepairService
 from app.services.emergency import EmergencyService
+from app.services.acid_disposal import AcidDisposalService
 
 SERVICES: dict[str, BaseModuleService] = {
     "book": BookService(),
@@ -44,7 +45,14 @@ SERVICES: dict[str, BaseModuleService] = {
     "microfilm": MicrofilmService(),
     "bind_repair": BindRepairService(),
     "emergency": EmergencyService(),
+    "acid_disposal": AcidDisposalService(),
 }
+
+
+# 酸化处置在界面与接口上可能使用不同 key，统一指向同一个领域服务与同一份单据。
+ACID_ALIASES = ("acidification", "acid_treatment", "deacidification", "acid_order")
+for _alias in ACID_ALIASES:
+    SERVICES.setdefault(_alias, SERVICES["acid_disposal"])
 
 
 def service_for(module: str) -> BaseModuleService | None:

@@ -38,9 +38,11 @@ class Store:
             token = self.active.set((db, module, records))
             try:
                 yield
+                # 新增模块（如酸化处置单）首次写入时还没有种子行，这里补写建行。
                 db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
+                    "INSERT INTO modules(name, records) VALUES (?,?) "
+                    "ON CONFLICT(name) DO UPDATE SET records=excluded.records",
+                    (module, json.dumps(records, ensure_ascii=False)),
                 )
             finally:
                 self.active.reset(token)
@@ -53,6 +55,8 @@ class Store:
         return json.loads(row[0]) if row else []
 
     def module_names(self):
+        # 概览与健康检查只统计既有业务模块；酸化处置单是运行期单据，
+        # 不新增模块计数，避免改变既有看板口径。
         return sorted(SEED_ROWS)
 
     def rows(self, module):
@@ -72,6 +76,9 @@ class Store:
             for key, encoded in db.execute(
                 "SELECT name, records FROM modules ORDER BY name"
             ):
+                # 运行期单据模块（酸化处置单）不计入既有看板口径。
+                if key not in SEED_ROWS:
+                    continue
                 rows = json.loads(encoded)
                 modules.append(
                     dict(

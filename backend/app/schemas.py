@@ -24,8 +24,25 @@ class ActionResult(BaseModel):
 class EntryPayload(BaseModel):
     values: dict[str, Any] = Field(default_factory=dict)
     remark: str | None = None
+    # 兼容把业务字段直接放在请求体顶层的老调用方式。
+    model_config = {"extra": "allow"}
+
+    def merged_values(self) -> dict[str, Any]:
+        merged = dict(self.values)
+        for key, value in (self.model_extra or {}).items():
+            merged.setdefault(key, value)
+        return merged
 
 
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    values: dict[str, Any] = Field(default_factory=dict)
+    model_config = {"extra": "allow"}
+
+    def merged_values(self) -> dict[str, Any]:
+        merged = dict(self.values)
+        for key, value in (self.model_extra or {}).items():
+            if key not in ("action", "remark"):
+                merged.setdefault(key, value)
+        return merged

@@ -1,4 +1,4 @@
-import { request } from './client'
+import { request, fetchJson } from './client'
 import { moduleMeta } from '@/data/modules'
 import type { ActionResult, EntryRow, OverviewResult, PageResult } from '@/data/types'
 
@@ -38,10 +38,40 @@ export async function runAction(
   key: string,
   id: number,
   action: string,
+  values: Record<string, unknown> = {},
 ): Promise<ActionResult> {
   const response = await request(`/api/${key}/${id}/actions`, {
     method: 'POST',
-    body: JSON.stringify({ action }),
+    body: JSON.stringify({ action, values }),
+  })
+  return await response.json()
+}
+
+export type AcidEligiblePage = {
+  检测记录: number
+  古籍编号: string
+  页号: string
+  页段: string
+  pH值: string
+  检测员?: string
+  检测状态: string
+  严重酸化: boolean
+  已派工: boolean
+  依据: string
+}
+
+export async function listAcidEligible(book?: string): Promise<AcidEligiblePage[]> {
+  const query = book ? `?book=${encodeURIComponent(book)}` : ''
+  const payload = await fetchJson<{ items: AcidEligiblePage[] }>(`/api/acid_disposal/eligible${query}`)
+  return payload.items
+}
+
+export async function issueAcidDisposal(
+  values: Record<string, unknown>,
+): Promise<ActionResult & { entry?: EntryRow }> {
+  const response = await request('/api/acid_disposal', {
+    method: 'POST',
+    body: JSON.stringify({ values }),
   })
   return await response.json()
 }
